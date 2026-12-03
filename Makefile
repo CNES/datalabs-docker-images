@@ -11,7 +11,9 @@ base-image :
 .PHONY: base-notebook
 base-notebook : base-image
 	cd base-notebook ; \
-	conda-lock lock -f environment.yml -p linux-64; \
+	conda-lock render-lock-spec --kind=pixi.toml --stdout -f environment.yml -p linux-64 --pixi-project-name=base-notebook > pixi.toml; \
+	pixi update; \
+	pixi-to-conda-lock ./pixi.lock; \
 	conda-lock render -k explicit -p linux-64; \
 	../generate-packages-list.py conda-linux-64.lock > packages.txt; \
 	docker build -t cnes/base-notebook:master . --no-cache --progress=plain --platform linux/amd64; \
@@ -21,7 +23,9 @@ base-notebook : base-image
 pangeo-notebook : base-image
 	cd pangeo-notebook ; \
 	cp -r ../base-notebook/resources . ; \
-	conda-lock lock -f environment.yml -f ../base-notebook/environment.yml -f ../base-notebook/environment.yml -p linux-64; \
+	conda-lock render-lock-spec --kind=pixi.toml --stdout -f environment.yml -f ../base-notebook/environment.yml  -p linux-64 --pixi-project-name=pangeo-notebook > pixi.toml; \
+	pixi update; \
+	pixi-to-conda-lock ./pixi.lock; \
 	conda-lock render -k explicit -p linux-64; \
 	../generate-packages-list.py conda-linux-64.lock > packages.txt; \
 	../merge-apt.sh ../base-notebook/apt.txt apt.txt; \
@@ -33,7 +37,9 @@ pangeo-notebook : base-image
 pytorch-notebook : base-image
 	cd pytorch-notebook ; \
 	cp -r ../pangeo-notebook/resources ../base-notebook/resources . ; \
-	conda-lock lock  -f ../pangeo-notebook/environment.yml -f ../base-notebook/environment.yml -f environment.yml -p linux-64; \
+	conda-lock render-lock-spec --kind=pixi.toml --stdout -f environment.yml -f ../base-notebook/environment.yml -f ../pangeo-notebook/environment.yml -p linux-64 --pixi-project-name=pytorch-notebook > pixi.toml; \
+	pixi update; \
+	pixi-to-conda-lock ./pixi.lock; \
 	conda-lock render -k explicit -p linux-64; \
 	../generate-packages-list.py conda-linux-64.lock > packages.txt; \
 	../merge-apt.sh ../pangeo-notebook/apt.txt ../base-notebook/apt.txt apt.txt; \
